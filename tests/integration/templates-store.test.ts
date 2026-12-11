@@ -57,7 +57,7 @@ describe('getTemplate', () => {
 })
 
 describe('built-in template prefill', () => {
-  it('resolves a generate template from its example input', async () => {
+  it('resolves a generate template from its body in optimize mode', async () => {
     await seedBuiltinTemplates(prisma!)
     const row = await prisma!.template.findUniqueOrThrow({
       where: { slug: 'weekly-report' },
@@ -67,10 +67,10 @@ describe('built-in template prefill', () => {
 
     expect(prefill).toMatchObject({
       originTemplateId: row.id,
-      mode: 'generate',
+      mode: 'optimize',
       targetType: 'text',
     })
-    expect(prefill!.sourceInput).toContain('本周完成新版落地页上线')
+    expect(prefill!.sourceInput).toContain('你是一名注重事实的行政助理。')
   })
 
   it('resolves an optimize template from its body', async () => {
@@ -89,7 +89,7 @@ describe('built-in template prefill', () => {
     expect(prefill!.sourceInput).toContain('镜头慢慢推近')
   })
 
-  it('resolves every built-in template to a non-empty prefill', async () => {
+  it('resolves every built-in template to a non-empty optimize prefill', async () => {
     await seedBuiltinTemplates(prisma!)
 
     for (const seed of BUILTIN_TEMPLATES) {
@@ -99,14 +99,14 @@ describe('built-in template prefill', () => {
       const prefill = resolveTemplatePrefill((await getTemplate(row.id))!)
 
       expect(prefill, seed.slug).not.toBeNull()
-      expect(prefill!.mode, seed.slug).toBe(seed.mode)
-      expect(prefill!.sourceInput.trim().length, seed.slug).toBeGreaterThan(0)
+      expect(prefill!.mode, seed.slug).toBe('optimize')
+      expect(prefill!.sourceInput, seed.slug).toBe(seed.body.trim())
     }
   })
 })
 
 describe('custom template round trip', () => {
-  it('reads and prefills a custom generate template with example input', async () => {
+  it('reads a custom generate template and prefills its body in optimize mode', async () => {
     const created = await createCustomTemplate({
       category: 'text',
       style: '运营',
@@ -130,8 +130,8 @@ describe('custom template round trip', () => {
 
     expect(resolveTemplatePrefill(loaded!)).toMatchObject({
       originTemplateId: created.id,
-      mode: 'generate',
-      sourceInput: '写一份新品首发活动方案',
+      mode: 'optimize',
+      sourceInput: '你是一名运营，请根据目标写活动方案。',
       targetType: 'text',
     })
 
