@@ -24,7 +24,6 @@ export async function setup(): Promise<void> {
       'prisma',
       'db',
       'push',
-      '--skip-generate',
       '--schema',
       'prisma/schema.prisma',
     ],

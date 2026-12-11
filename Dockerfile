@@ -6,13 +6,17 @@ FROM --platform=linux/amd64 node:24-bookworm-slim AS base
 WORKDIR /app
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 # corepack 固定 pnpm 10.14.0。pnpm 10 默认拦截依赖构建脚本，
-# 用 onlyBuiltDependencies 放行 prisma 三件套，让 native 引擎在安装阶段固化进镜像。
+# 用 onlyBuiltDependencies 放行 Prisma 原生包与 better-sqlite3（Prisma 7 driver adapter），
+# 让 native 模块在安装阶段固化进镜像。
 RUN corepack enable \
  && corepack prepare pnpm@10.14.0 --activate \
- && printf "onlyBuiltDependencies:\n  - '@prisma/client'\n  - '@prisma/engines'\n  - 'prisma'\n" > /app/pnpm-workspace.yaml
+ && printf "onlyBuiltDependencies:\n  - '@prisma/client'\n  - '@prisma/engines'\n  - 'better-sqlite3'\n  - 'prisma'\n" > /app/pnpm-workspace.yaml
 
 # 构建阶段：全量依赖（含 devDependencies）→ 目标平台内 generate → build。
 FROM base AS builder
+# generate 不需要连接数据库，但 prisma.config.ts 会校验 DATABASE_URL；
+# 给构建阶段一个非机密的占位值，真实值只在运行阶段注入。
+ENV DATABASE_URL="file:../data/app.db"
 COPY package.json pnpm-lock.yaml ./
 COPY prisma ./prisma
 RUN pnpm install --frozen-lockfile
@@ -33,6 +37,7 @@ ENV NODE_ENV=production \
 # 构建所需最小集合（来自干净上下文；.npmrc / data/ / .env* 已由 .dockerignore 排除）。
 COPY package.json pnpm-lock.yaml ./
 COPY next.config.ts ./
+COPY prisma.config.ts ./
 COPY prisma ./prisma
 COPY scripts/docker-entrypoint.sh ./scripts/docker-entrypoint.sh
 COPY --from=builder /app/.next ./.next

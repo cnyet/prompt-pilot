@@ -1,4 +1,6 @@
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
 import { PrismaClient } from '@prisma/client'
+import { resolveDatabaseUrl } from '../../prisma/database-url'
 
 /**
  * Prisma 单例。
@@ -29,7 +31,9 @@ export function getPrisma(): PrismaClient | null {
     return globalForPrisma.__promptpilotPrisma
   }
   try {
-    globalForPrisma.__promptpilotPrisma = new PrismaClient()
+    globalForPrisma.__promptpilotPrisma = new PrismaClient({
+      adapter: new PrismaBetterSqlite3({ url: resolveDatabaseUrl(process.env.DATABASE_URL) }),
+    })
   } catch (error) {
     console.warn(
       '[db] Prisma 客户端初始化失败，数据库相关功能暂不可用：',

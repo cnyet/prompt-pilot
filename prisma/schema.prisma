@@ -10,7 +10,6 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
 }
 
 // 每次模型调用的原始账本，NFR-10 与成本面板的唯一数据源

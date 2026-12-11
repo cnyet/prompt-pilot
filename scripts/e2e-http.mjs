@@ -399,7 +399,7 @@ async function cleanupHttp() {
 try {
   log('准备', `隔离数据库 ${DATABASE_URL}`)
   removeE2eDb()
-  runPnpm(['exec', 'prisma', 'db', 'push', '--skip-generate'])
+  runPnpm(['exec', 'prisma', 'db', 'push'])
   runPnpm(['db:seed'])
 
   if (await portInUse(PORT)) {

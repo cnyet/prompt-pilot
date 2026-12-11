@@ -8,8 +8,11 @@
  *   pnpm db:seed
  * 被测试导入时 main guard 不触发。
  */
+import 'dotenv/config'
 import { PrismaClient } from '@prisma/client'
 import { pathToFileURL } from 'node:url'
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
+import { resolveDatabaseUrl } from './database-url.ts'
 
 export type BuiltinTemplateCategory = 'text' | 'image' | 'video'
 export type BuiltinTemplateMode = 'generate' | 'optimize'
@@ -201,7 +204,9 @@ export async function seedBuiltinTemplates(prisma: PrismaClient): Promise<number
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const prisma = new PrismaClient()
+  const prisma = new PrismaClient({
+    adapter: new PrismaBetterSqlite3({ url: resolveDatabaseUrl(process.env.DATABASE_URL) }),
+  })
   try {
     const count = await seedBuiltinTemplates(prisma)
     console.log(`内置模板已写入 ${count} 条。`)

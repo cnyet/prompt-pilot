@@ -1,7 +1,7 @@
 # PromptPilot 构建上下文排除清单。
 # Docker 不套用 .gitignore：这里必须独立列出，只把构建所需最小集合送进上下文。
 # 未列出的关键项（package.json / pnpm-lock.yaml / next.config.ts / postcss.config.mjs /
-# tsconfig.json / next-env.d.ts / prisma/ / app/ / components/ / lib/ / scripts/）必须保留。
+# tsconfig.json / next-env.d.ts / prisma.config.ts / prisma/ / app/ / components/ / lib/ / scripts/）必须保留。
 
 # 本机数据与备份：data/ 下 5 个文件（app.db 与 4 个 bak）含记录正文与设置页密钥，整体排除
 data/
