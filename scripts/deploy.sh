@@ -129,15 +129,30 @@ cmd_precheck() {
 
 run_build_once() {
   # $1=tag $2=源码绝对路径 $3=日志文件 $4=追加标记（重试时 >>）
-  local rc=0
+  # 宿主 shell 的代理变量不会自动出现在 RUN 里：按名字显式转成 build-arg。
+  # 只记录转发的变量名，不回显任何代理值。
+  local rc=0 name
+  local -a proxy_args=() build_cmd=()
+  for name in HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy; do
+    if [ -n "${!name:-}" ]; then
+      proxy_args+=("--build-arg" "${name}=${!name}")
+    fi
+  done
+  log "转发代理变量：$((${#proxy_args[@]} / 2)) 个"
+
+  # 空数组在旧 bash 的 set -u 下会报错，先组装成非空命令数组再展开。
+  if [ ${#proxy_args[@]} -gt 0 ]; then
+    build_cmd=(docker build --platform=linux/amd64 --progress=plain "${proxy_args[@]}" -t "${IMAGE_REPO}:${1}" "$2")
+  else
+    build_cmd=(docker build --platform=linux/amd64 --progress=plain -t "${IMAGE_REPO}:${1}" "$2")
+  fi
+
   if [ "$4" = "append" ]; then
     timeout --signal=INT --kill-after=30s "$BUILD_TIMEOUT" \
-      docker build --platform=linux/amd64 --progress=plain \
-      -t "${IMAGE_REPO}:${1}" "$2" >>"$3" 2>&1 || rc=$?
+      "${build_cmd[@]}" >>"$3" 2>&1 || rc=$?
   else
     timeout --signal=INT --kill-after=30s "$BUILD_TIMEOUT" \
-      docker build --platform=linux/amd64 --progress=plain \
-      -t "${IMAGE_REPO}:${1}" "$2" >"$3" 2>&1 || rc=$?
+      "${build_cmd[@]}" >"$3" 2>&1 || rc=$?
   fi
   return "$rc"
 }

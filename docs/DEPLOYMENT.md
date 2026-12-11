@@ -25,7 +25,7 @@
 
 ## 项目侧文件
 
-- `Dockerfile`：base（corepack 固定 pnpm@10.14.0，放行 Prisma 构建脚本）→ builder（仅构建阶段安装 `python3/make/g++` 以编译 `better-sqlite3`，`pnpm install --frozen-lockfile` → `db:generate` → `build`，不访问数据库）→ runner（只带 `.next/`、生产依赖与目标平台重新生成的 Prisma client）。
+- `Dockerfile`：全局声明代理 build-arg，builder / runner 在阶段内重新声明，让 apt、pnpm、corepack 的 RUN 都能看到代理；npm registry 与 `better-sqlite3` 预编译包走 npmmirror，不依赖 GitHub release。base（corepack 固定 pnpm@10.14.0，放行 Prisma 构建脚本）→ builder（仅构建阶段安装 `python3/make/g++` 作为预编译失败时的兜底，`pnpm install --frozen-lockfile` → `db:generate` → `build`，不访问数据库）→ runner（只带 `.next/`、生产依赖与目标平台重新生成的 Prisma client）。
 - `scripts/docker-entrypoint.sh`：首启 `prisma db push`（不带 `--accept-data-loss`，破坏性变更报错即停）+ `pnpm db:seed`（12 条内置模板按 slug 幂等 upsert）；已有数据库时先在数据目录留一份滚动备份 `app.db.pre-push.bak`（含 WAL 侧车文件，仅最近一份）；任一步失败不启动服务；末尾 `exec "$@"` 让 `next start` 正确接收 SIGTERM。
 - `scripts/deploy.sh`：服务器侧执行的部署脚本（bash），子命令 `precheck / build / run / verify / rollback / status`，详见下方「部署脚本」小节。脚本不含任何服务器地址与凭据，主机相关参数一律环境变量或参数传入。
 - `.dockerignore`：整体排除 `data/`、`.env*`、`.git/`、`node_modules/`、`.next/` 等。本机数据与密钥不进镜像、不进传输包。
@@ -61,7 +61,7 @@
 | 子命令 | 行为 | 关键判据 |
 |---|---|---|
 | `precheck` | 只读采集 Docker 版本、架构、MemAvailable、swap 现状、`/` 与 Docker 根目录磁盘余量、3100 监听、既有容器状态 | Docker 不可用、磁盘低于 3GiB、3100 被其他进程占用、既有容器非运行：停止。MemAvailable 低于 800MiB 只标高风险，不阻断（授权一次构建，OOM 即停） |
-| `build [src-dir]` | `docker build --platform=linux/amd64 -t prompt-pilot:<commit>`，tag 取 git 短哈希或 `IMAGE_TAG`；日志写 `LOG_DIR`（默认 `/tmp`，强制在源码目录之外）；有界超时（默认 1200s） | 日志命中 OOM / Killed / exit 137 形态：立即非零退出，零重试。仅 `SecurityFatalError` 原样重试同一命令一次。构建后断言 linux/amd64、Env 无 `*KEY*` / `*SECRET*` / `*TOKEN*` 变量（只输出计数，不回显值） |
+| `build [src-dir]` | `docker build --platform=linux/amd64 -t prompt-pilot:<commit>`，tag 取 git 短哈希或 `IMAGE_TAG`；按名字把宿主 shell 的 `HTTP_PROXY/HTTPS_PROXY/NO_PROXY` 及小写变体转成 `--build-arg`（只记录数量，不回显值）；日志写 `LOG_DIR`（默认 `/tmp`，强制在源码目录之外）；有界超时（默认 1200s） | 日志命中 OOM / Killed / exit 137 形态：立即非零退出，零重试。仅 `SecurityFatalError` 原样重试同一命令一次。构建后断言 linux/amd64、Env 无 `*KEY*` / `*SECRET*` / `*TOKEN*` 变量（只输出计数，不回显值） |
 | `run [tag]` | `mkdir -p` 数据目录；旧容器存在时先记录其镜像到 `previous-image` 再停删；`docker run -d --name prompt-pilot --restart always -p ${BIND_ADDR}:3100:3100 -v /var/lib/prompt-pilot:/var/lib/prompt-pilot`（`BIND_ADDR` 默认 127.0.0.1，公网白名单模式设 0.0.0.0）；有界等待就绪（默认 180s） | 不加 `--memory` / `--cpus`，不注入密钥。端口仍被其他进程占用即停。restart=always 是 2026-11-25 宿主 OOM 整改：daemon 崩溃/重启后容器必须自动拉起（配合 daemon.json live-restore=true） |
 | `verify` | curl 真实路由：`/api/templates` 断言 12 条内置模板（`"builtin":true` 计数），`/studio` `/library` `/templates` `/settings` 均 200；`docker inspect` 断言 `RestartCount=0`、`OOMKilled=false`、端口绑定与 `BIND_ADDR` 一致（回环模式拒绝公网绑定）；既有容器仍在运行 | 任一不满足即非零退出。总数超过 12 时提示存在自定义模板，内置断言不受影响 |
 | `rollback` | 停新容器，用 `previous-image` 重启，复测 verify 全部关键项 | 无上一镜像记录即停。数据库恢复只打印人工操作路径（停容器、留存当前库、用备份覆盖、重启复测），绝不自动覆盖数据 |
