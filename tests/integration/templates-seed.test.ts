@@ -172,7 +172,7 @@ describe('内置模板内容质量', () => {
     expect(styles('video').size).toBeGreaterThanOrEqual(3)
   })
 
-  it('每条都能解析出非空预填，模式与目标类型与 seed 一致', () => {
+  it('每条都解析为优化模式预填，正文与目标类型与 seed 一致', () => {
     for (const template of BUILTIN_TEMPLATES) {
       const prefill = resolveTemplatePrefill({
         ...template,
@@ -181,8 +181,8 @@ describe('内置模板内容质量', () => {
       })
 
       expect(prefill, template.slug).not.toBeNull()
-      expect(prefill!.sourceInput.trim().length, template.slug).toBeGreaterThan(0)
-      expect(prefill!.mode, template.slug).toBe(template.mode)
+      expect(prefill!.mode, template.slug).toBe('optimize')
+      expect(prefill!.sourceInput, template.slug).toBe(template.body.trim())
       expect(prefill!.targetType, template.slug).toBe(template.category)
     }
   })

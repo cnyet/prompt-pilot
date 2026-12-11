@@ -68,38 +68,37 @@ describe('template normalization', () => {
 })
 
 describe('resolveTemplatePrefill', () => {
-  it('prefills generate mode from the example input', () => {
+  it('prefills optimize mode from the body, even for generate-mode cards', () => {
     expect(
       resolveTemplatePrefill({ ...card(), body: '你是一名行政助理。' }),
     ).toEqual({
       originTemplateId: 'tpl-1',
-      mode: 'generate',
-      sourceInput: '帮我写个周报',
+      mode: 'optimize',
+      sourceInput: '你是一名行政助理。',
       targetType: 'text',
     })
   })
 
-  it('trims the generate example input', () => {
+  it('trims the body before prefilling', () => {
     expect(
-      resolveTemplatePrefill({
-        ...card({ exampleInput: '  写一份周报  ' }),
-        body: '正文',
-      })?.sourceInput,
-    ).toBe('写一份周报')
+      resolveTemplatePrefill({ ...card(), body: '  正文  ' })?.sourceInput,
+    ).toBe('正文')
   })
 
-  it('falls back to the description, then the title, for legacy custom templates', () => {
+  it('falls back to the description, then the title, when the body is blank', () => {
     expect(
-      resolveTemplatePrefill({ ...card({ exampleInput: null }), body: '正文' })
-        ?.sourceInput,
-    ).toBe('把零散记录整理成周报')
+      resolveTemplatePrefill({ ...card(), body: '   ' }),
+    ).toMatchObject({
+      mode: 'optimize',
+      sourceInput: '把零散记录整理成周报',
+    })
 
     expect(
       resolveTemplatePrefill({
-        ...card({ exampleInput: '   ', description: '   ' }),
-        body: '正文',
-      })?.sourceInput,
-    ).toBe('周报助手')
+        ...card({ description: '   ' }),
+        body: '   ',
+      }),
+    ).toMatchObject({ mode: 'optimize', sourceInput: '周报助手' })
   })
 
   it('prefills optimize mode from the body and keeps the category', () => {
@@ -114,15 +113,6 @@ describe('resolveTemplatePrefill', () => {
       sourceInput: '镜头慢慢推近，最后拉远。',
       targetType: 'video',
     })
-  })
-
-  it('falls back to description when an optimize body is blank', () => {
-    expect(
-      resolveTemplatePrefill({
-        ...card({ mode: 'optimize', exampleInput: null }),
-        body: '   ',
-      })?.sourceInput,
-    ).toBe('把零散记录整理成周报')
   })
 
   it('returns null when there is nothing usable to prefill', () => {

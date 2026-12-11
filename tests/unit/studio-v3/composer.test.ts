@@ -46,20 +46,20 @@ describe('initialComposerState', () => {
     })
   })
 
-  it('生成模板预填只放进生成草稿，并保留目标类型', () => {
+  it('模板预填进入优化草稿并保留目标类型，生成草稿保持空白', () => {
     const state = initialComposerState({
-      mode: 'generate',
-      sourceInput: '帮我写个周报',
+      mode: 'optimize',
+      sourceInput: '你是一名行政助理。',
       targetType: 'image',
     })
 
-    expect(state.mode).toBe('generate')
-    expect(state.generate).toEqual({
-      sourceInput: '帮我写个周报',
+    expect(state.mode).toBe('optimize')
+    expect(state.optimize).toEqual({
+      sourceInput: '你是一名行政助理。',
       instruction: '',
       targetType: 'image',
     })
-    expect(state.optimize).toEqual({
+    expect(state.generate).toEqual({
       sourceInput: '',
       instruction: '',
       targetType: 'text',

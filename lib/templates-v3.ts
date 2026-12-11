@@ -95,25 +95,21 @@ export function toTemplateCard(source: TemplateCardSource): TemplateCard {
 /**
  * 「用它开始」的预填。
  *
- * 生成模板优先用示例需求；旧自定义模板没有 exampleInput 时退到说明、标题。
- * 优化模板永远预填正文；正文意外为空时同样退到说明、标题。
+ * 所有模板都以优化模式预填完整正文；正文意外为空时退到说明、标题。
  * 没有任何可用文本时返回 null，工作台保持空白而不是伪造输入。
  */
 export function resolveTemplatePrefill(
   source: TemplatePrefillSource,
 ): TemplatePrefill | null {
-  const mode = toTemplateMode(source.mode)
   const targetType = toTemplateCategory(source.category)
-  const preferred =
-    mode === 'optimize' ? source.body : (source.exampleInput ?? '')
   const fallback = source.description.trim() || source.title.trim()
-  const sourceInput = preferred.trim() || fallback
+  const sourceInput = source.body.trim() || fallback
 
   if (sourceInput.length === 0) return null
 
   return {
     originTemplateId: source.id,
-    mode,
+    mode: 'optimize',
     sourceInput,
     targetType,
   }
