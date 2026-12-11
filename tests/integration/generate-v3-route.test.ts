@@ -85,7 +85,7 @@ describe('正常流', () => {
     expect(record?.latestOutput).not.toContain(META_SEPARATOR)
   })
 
-  it('优化模式忽略 targetType，记录存 text', async () => {
+  it('优化模式保留 targetType', async () => {
     process.env.MOCK_LLM_FAULT = 'valid'
     const messages = await collect(
       await POST(
@@ -95,7 +95,7 @@ describe('正常流', () => {
     const done = doneOf(messages)
     const record = await prisma!.promptRecord.findUnique({ where: { id: done.recordId } })
     expect(record?.mode).toBe('optimize')
-    expect(record?.targetType).toBe('text')
+    expect(record?.targetType).toBe('image')
   })
 })
 

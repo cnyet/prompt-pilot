@@ -298,6 +298,7 @@ export function StudioWorkspace({
       postGenerate({
         mode: 'optimize',
         sourceInput: draft.sourceInput,
+        targetType: draft.targetType,
         ...(instruction ? { instruction } : {}),
         ...(originTemplateId ? { originTemplateId } : {}),
         requestId,

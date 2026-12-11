@@ -77,7 +77,7 @@ export async function POST(request: Request): Promise<Response> {
     return jsonError(503, 'NO_MODEL', '未配置可用模型，先在设置里接入模型再试。')
   }
   const mode = input.mode
-  const targetType = mode === 'generate' ? (input.targetType ?? 'text') : 'text'
+  const targetType = input.targetType ?? 'text'
   const modelConfigId =
     mode === 'generate' ? DEFAULT_GENERATE_MODEL_CONFIG_ID : DEFAULT_OPTIMIZE_MODEL_CONFIG_ID
   const modelConfig = getModelConfig(modelConfigId, env)
