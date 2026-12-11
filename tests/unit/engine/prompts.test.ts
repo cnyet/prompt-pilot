@@ -38,6 +38,19 @@ describe('v3 系统提示词', () => {
     expect(user).toContain('更严格')
   })
 
+  it('optimize：无要求时保持原文结构，不补角色与章节', () => {
+    const noInstruction = buildOptimizeMessages({ sourceInput: '原提示词' })
+    expect(noInstruction.system).toContain('保持原文结构与措辞')
+    expect(noInstruction.system).toContain('不新增章节')
+    expect(noInstruction.user).not.toContain('补角色')
+    expect(noInstruction.user).not.toContain('输出格式与边界')
+    const withInstruction = buildOptimizeMessages({
+      sourceInput: '原提示词',
+      instruction: '请补一个角色设定',
+    })
+    expect(withInstruction.user).toContain('请补一个角色设定')
+  })
+
   it('repair：检查问题逐条进入 user 消息', () => {
     const { user } = buildRepairMessages({
       sourceInput: '原提示词',
