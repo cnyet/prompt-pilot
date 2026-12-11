@@ -11,7 +11,7 @@
 #
 # 主机相关参数一律环境变量或参数传入，脚本不含服务器地址、域名与凭据：
 #   SRC_DIR / IMAGE_TAG / CONTAINER_NAME / IMAGE_REPO / BIND_ADDR / HOST_PORT
-#   DATA_DIR / STATE_DIR / LOG_DIR / BUILD_TIMEOUT / READY_TIMEOUT / CURL_MAX_TIME
+#   DATA_DIR / STATE_DIR / LOG_DIR / BUILD_TIMEOUT / BUILD_NETWORK / READY_TIMEOUT / CURL_MAX_TIME
 #   NEIGHBOR_CONTAINERS（空格分隔的既有容器名，只读核验，绝不触碰）
 #
 # 停止条件（继承已批准部署计划）：
@@ -32,6 +32,8 @@ LOG_DIR="${LOG_DIR:-/tmp}"
 SRC_DIR="${SRC_DIR:-}"
 IMAGE_TAG="${IMAGE_TAG:-}"
 BUILD_TIMEOUT="${BUILD_TIMEOUT:-1200}"
+# 宿主代理只监听回环地址；构建容器必须共享宿主网络才能访问 127.0.0.1 上的代理。
+BUILD_NETWORK="${BUILD_NETWORK:-host}"
 READY_TIMEOUT="${READY_TIMEOUT:-180}"
 CURL_MAX_TIME="${CURL_MAX_TIME:-15}"
 NEIGHBOR_CONTAINERS="${NEIGHBOR_CONTAINERS:-community-affairs community-db}"
@@ -142,9 +144,9 @@ run_build_once() {
 
   # 空数组在旧 bash 的 set -u 下会报错，先组装成非空命令数组再展开。
   if [ ${#proxy_args[@]} -gt 0 ]; then
-    build_cmd=(docker build --platform=linux/amd64 --progress=plain "${proxy_args[@]}" -t "${IMAGE_REPO}:${1}" "$2")
+    build_cmd=(docker build --platform=linux/amd64 --network="$BUILD_NETWORK" --progress=plain "${proxy_args[@]}" -t "${IMAGE_REPO}:${1}" "$2")
   else
-    build_cmd=(docker build --platform=linux/amd64 --progress=plain -t "${IMAGE_REPO}:${1}" "$2")
+    build_cmd=(docker build --platform=linux/amd64 --network="$BUILD_NETWORK" --progress=plain -t "${IMAGE_REPO}:${1}" "$2")
   fi
 
   if [ "$4" = "append" ]; then

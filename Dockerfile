@@ -3,7 +3,8 @@
 # Prisma native 引擎必须在同一目标平台阶段内生成，绝不复制本机 darwin-arm64 产物。
 # 构建与运行同为 node:24-bookworm-slim（Debian glibc / OpenSSL 3 → debian-openssl-3.0.x）。
 # 代理变量显式声明为构建参数：宿主 shell 的代理不会被容器自动继承，
-# deploy.sh 会按这些名字逐个 --build-arg 传入；仅在构建阶段可见，不写入运行镜像。
+# deploy.sh 会按这些名字逐个 --build-arg 传入，并以 --network=host 让只监听
+# 宿主回环的代理在 RUN 内可达；仅在构建阶段可见，不写入运行镜像。
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
 ARG NO_PROXY
