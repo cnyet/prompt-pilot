@@ -42,6 +42,7 @@ describe('v3 系统提示词', () => {
     const noInstruction = buildOptimizeMessages({ sourceInput: '原提示词' })
     expect(noInstruction.system).toContain('保持原文结构与措辞')
     expect(noInstruction.system).toContain('不新增章节')
+    expect(noInstruction.system).not.toContain('补角色')
     expect(noInstruction.user).not.toContain('补角色')
     expect(noInstruction.user).not.toContain('输出格式与边界')
     const withInstruction = buildOptimizeMessages({
@@ -49,6 +50,7 @@ describe('v3 系统提示词', () => {
       instruction: '请补一个角色设定',
     })
     expect(withInstruction.user).toContain('请补一个角色设定')
+    expect(withInstruction.system).toContain('除非本次优化要求明确要求')
   })
 
   it('repair：检查问题逐条进入 user 消息', () => {
