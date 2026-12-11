@@ -25,7 +25,7 @@
 
 ## 项目侧文件
 
-- `Dockerfile`：base（corepack 固定 pnpm@10.14.0，放行 Prisma 构建脚本）→ builder（`pnpm install --frozen-lockfile` → `db:generate` → `build`，不访问数据库）→ runner（只带 `.next/`、生产依赖与目标平台重新生成的 Prisma client）。
+- `Dockerfile`：base（corepack 固定 pnpm@10.14.0，放行 Prisma 构建脚本）→ builder（仅构建阶段安装 `python3/make/g++` 以编译 `better-sqlite3`，`pnpm install --frozen-lockfile` → `db:generate` → `build`，不访问数据库）→ runner（只带 `.next/`、生产依赖与目标平台重新生成的 Prisma client）。
 - `scripts/docker-entrypoint.sh`：首启 `prisma db push`（不带 `--accept-data-loss`，破坏性变更报错即停）+ `pnpm db:seed`（12 条内置模板按 slug 幂等 upsert）；已有数据库时先在数据目录留一份滚动备份 `app.db.pre-push.bak`（含 WAL 侧车文件，仅最近一份）；任一步失败不启动服务；末尾 `exec "$@"` 让 `next start` 正确接收 SIGTERM。
 - `scripts/deploy.sh`：服务器侧执行的部署脚本（bash），子命令 `precheck / build / run / verify / rollback / status`，详见下方「部署脚本」小节。脚本不含任何服务器地址与凭据，主机相关参数一律环境变量或参数传入。
 - `.dockerignore`：整体排除 `data/`、`.env*`、`.git/`、`node_modules/`、`.next/` 等。本机数据与密钥不进镜像、不进传输包。

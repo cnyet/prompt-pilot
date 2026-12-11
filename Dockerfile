@@ -14,6 +14,11 @@ RUN corepack enable \
 
 # 构建阶段：全量依赖（含 devDependencies）→ 目标平台内 generate → build。
 FROM base AS builder
+# Prisma 7 的 better-sqlite3 预编译包在 ECS 网络下可能下载超时；
+# 仅在 builder 阶段放行源码编译工具链，运行镜像不带这些包。
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 make g++ \
+ && apt-get clean
 # generate 不需要连接数据库，但 prisma.config.ts 会校验 DATABASE_URL；
 # 给构建阶段一个非机密的占位值，真实值只在运行阶段注入。
 ENV DATABASE_URL="file:../data/app.db"
